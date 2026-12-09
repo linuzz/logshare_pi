@@ -6,5 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-09
+
 ### Added
-- Plugin skeleton: toolbar button in the NavTools icon style, API 1.18.
+- Toolbar button in the NavTools icon style (OpenCPN API 1.18).
+- Android: a chooser (whole log, "lop touch:" lines, "navtools touch" lines,
+  previous run) opens the share sheet with that log. The last choice is saved.
+- Android: the shared copy goes to `Download/logshare/opencpn-log.txt` through
+  MediaStore; if that fails, the log's last 100 KB go as text.
+- The previous run's log is kept by the plugin, whatever its size and after a
+  crash (`logshare/previous.log`).
+- Windows and Linux: the button opens the folder that holds the log.
+- Builds for Android arm64, Windows Win32, Ubuntu 24.04 and Flatpak, with
+  releases and an own plugin catalog.
