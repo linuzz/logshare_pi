@@ -34,6 +34,7 @@ if [ ! -f "$COMMON/opencpn/API-118/libarm64/libgorp.so" ]; then
     qt5/build_arm64_O3/qtbase/include \
     qt5/build_arm64_O3/qtbase/src \
     qt5/qtbase \
+    qt5/qtandroidextras/src/androidextras \
     qt5/build_arm64_O3/qtbase/lib/libQt5Core.so \
     qt5/build_arm64_O3/qtbase/lib/libQt5Gui.so \
     qt5/build_arm64_O3/qtbase/lib/libQt5Widgets.so \

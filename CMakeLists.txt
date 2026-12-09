@@ -98,9 +98,10 @@ if(LOGSHARE_BUILD_PLUGIN)
         message(FATAL_ERROR "Missing ${_qt_base}/lib/lib${_qt_lib}.so")
       endif()
     endforeach()
-    # src/android_share.cpp calls JNI through Qt5AndroidExtras.
-    if(NOT EXISTS "${_qt_base}/include/QtAndroidExtras/QAndroidJniObject")
-      message(FATAL_ERROR "Missing Qt5AndroidExtras headers in ${_qt_base}/include/QtAndroidExtras")
+    # src/android_share.cpp calls JNI through Qt5AndroidExtras. The headers in
+    # qtbase/include/QtAndroidExtras only forward to the module's sources.
+    if(NOT EXISTS "${_android_root}/qt5/qtandroidextras/src/androidextras/jni/qandroidjniobject.h")
+      message(FATAL_ERROR "Missing Qt5AndroidExtras sources in ${_android_root}/qt5/qtandroidextras/src/androidextras")
     endif()
   elseif(WIN32)
     set(wxWidgets_USE_UNICODE ON)
