@@ -35,6 +35,8 @@ find_package(Python3 COMPONENTS Interpreter REQUIRED)
 if(LOGSHARE_BUILD_TESTS)
   enable_testing()
   add_test(NAME icon COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_icon.py")
+  add_test(NAME no_network COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_no_network.py")
+  add_test(NAME make_catalog COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_make_catalog.py")
   add_test(NAME metadata COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_metadata.py")
 endif()
 
