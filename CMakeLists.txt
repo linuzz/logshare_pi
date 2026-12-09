@@ -35,7 +35,8 @@ find_package(Python3 COMPONENTS Interpreter REQUIRED)
 # Testable logic, without wx: a static core library under the plugin.
 add_library(logshare_core STATIC
             src/core/log_locator.cpp
-            src/core/log_keeper.cpp)
+            src/core/log_keeper.cpp
+            src/core/log_filter.cpp)
 target_include_directories(logshare_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/core")
 if(MSVC)
   target_compile_options(logshare_core PRIVATE /utf-8 /W4 /EHsc)
@@ -46,7 +47,7 @@ set(LOGSHARE_CORE_LIB logshare_core)
 
 if(LOGSHARE_BUILD_TESTS)
   enable_testing()
-  foreach(_test log_locator log_keeper)
+  foreach(_test log_locator log_keeper log_filter)
     add_executable(test_${_test} tests/test_${_test}.cpp)
     target_include_directories(test_${_test} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
     target_link_libraries(test_${_test} PRIVATE logshare_core)
