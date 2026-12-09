@@ -1,5 +1,12 @@
 #include "logshare_pi.h"
 
+#ifdef __OCPN__ANDROID__
+#include "android_share.h"
+#include "log_filter.h"
+
+#include <fstream>
+#include <iterator>
+#endif
 #ifndef __OCPN__ANDROID__
 #include "open_folder.h"
 #endif
@@ -139,7 +146,7 @@ int logshare_pi::GetToolbarToolCount() { return 1; }
 
 void logshare_pi::OnToolbarToolCallback(int) {
 #ifdef __OCPN__ANDROID__
-    wxLogMessage("logshare: share is not wired yet");
+    ShareLog(m_paths.live, std::string(), _("whole log"));
 #else
     // The live log's folder; it also holds logshare/ with the kept runs.
     OpenLogFolder(GetOCPNCanvasWindow(), wxString::FromUTF8(m_paths.dir.c_str()));
@@ -163,3 +170,46 @@ int logshare_pi::InstallToolbarTool() {
     }
     return tool_id;
 }
+
+#ifdef __OCPN__ANDROID__
+namespace {
+// EXTRA_TEXT fallback cap: the Binder buffer is 1 MB per process.
+constexpr std::size_t kTextFallbackBytes = 100 * 1024;
+}  // namespace
+
+void logshare_pi::ShareLog(const std::string& source, const std::string& needle, const wxString& what) {
+    wxWindow* parent = GetOCPNCanvasWindow();
+    if (m_paths.keep_dir.empty()) {
+        OCPNMessageBox_PlugIn(parent, _("log not found: no private data dir"), _("LogShare"), wxOK);
+        return;
+    }
+    // Share a snapshot, never the live file.
+    const std::string snapshot = logshare::JoinPath(m_paths.keep_dir, "share.txt");
+    const logshare::CopyResult copy = logshare::CopyFiltered(source, snapshot, needle);
+    if (!copy.ok) {
+        wxLogMessage("logshare: share %s: %s", what, wxString::FromUTF8(copy.error.c_str()));
+        OCPNMessageBox_PlugIn(parent, wxString::FromUTF8(copy.error.c_str()), _("LogShare"), wxOK);
+        return;
+    }
+    if (copy.lines_kept == 0) {
+        wxLogMessage("logshare: share %s: no matching lines", what);
+        OCPNMessageBox_PlugIn(parent, _("no matching lines"), _("LogShare"), wxOK);
+        return;
+    }
+    std::ifstream in(snapshot, std::ios::binary);
+    const std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const logshare::Tail tail = logshare::TailText(bytes, kTextFallbackBytes);
+    const std::string subject = std::string("OpenCPN log - ") + what.ToUTF8().data();
+    const ShareOutcome outcome = ShareLogAndroid(bytes, "opencpn-log.txt", subject, tail.text);
+    if (outcome.ok) {
+        wxLogMessage("logshare: share %s: %llu lines, %llu bytes, route=%s%s%s", what,
+                     static_cast<unsigned long long>(copy.lines_kept), static_cast<unsigned long long>(copy.bytes),
+                     outcome.route.c_str(), outcome.error.empty() ? "" : " after: ",
+                     wxString::FromUTF8(outcome.error.c_str()));
+        return;
+    }
+    wxLogMessage("logshare: share %s failed: %s", what, wxString::FromUTF8(outcome.error.c_str()));
+    OCPNMessageBox_PlugIn(parent, _("The share sheet could not open:") + "\n" + wxString::FromUTF8(outcome.error.c_str()),
+                          _("LogShare"), wxOK);
+}
+#endif

@@ -4,6 +4,7 @@
 #include "ocpn_headers.h"
 
 #include <memory>
+#include <string>
 
 #include <wx/bitmap.h>
 #include <wx/string.h>
@@ -38,6 +39,10 @@ private:
     int InstallToolbarTool();
     void StartKeeper();
     void StopKeeper();
+#ifdef __OCPN__ANDROID__
+    // Snapshot `source` (only lines holding `needle`, or all) and share it.
+    void ShareLog(const std::string& source, const std::string& needle, const wxString& what);
+#endif
 
     int m_tool_id = -1;
     logshare::LogPaths m_paths;
