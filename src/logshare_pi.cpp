@@ -3,6 +3,7 @@
 #include <wx/filename.h>
 #include <wx/intl.h>
 #include <wx/log.h>
+#include <wx/timer.h>
 
 #if defined(__WXMSW__)
 #define LOGSHARE_EXPORT __declspec(dllexport)
@@ -24,6 +25,22 @@ wxString ToolbarSvg(const char* name) {
     return path.FileExists() ? path.GetFullPath() : wxString();
 }
 
+// Mirror mode only: copies the bytes OpenCPN added to its log each second.
+class MirrorTimer : public wxTimer {
+public:
+    explicit MirrorTimer(logshare::LogKeeper* keeper) : m_keeper(keeper) {}
+    void Notify() override {
+        if (!m_keeper->MirrorStep()) {
+            Stop();
+        }
+    }
+
+private:
+    logshare::LogKeeper* m_keeper;
+};
+
+void LogLine(const std::string& line) { wxLogMessage("%s", wxString::FromUTF8(line.c_str())); }
+
 }  // namespace
 
 extern "C" LOGSHARE_EXPORT opencpn_plugin* create_pi(void* plugin_manager) {
@@ -34,12 +51,44 @@ extern "C" LOGSHARE_EXPORT void destroy_pi(opencpn_plugin* plugin) { delete plug
 
 logshare_pi::logshare_pi(void* plugin_manager) : opencpn_plugin_118(plugin_manager) {}
 
+logshare_pi::~logshare_pi() { StopKeeper(); }
+
 int logshare_pi::Init() {
+    StartKeeper();
     m_tool_id = InstallToolbarTool();
     return INSTALLS_TOOLBAR_TOOL | WANTS_CONFIG;
 }
 
+void logshare_pi::StartKeeper() {
+    if (m_keeper) {
+        return;
+    }
+    const wxString* dir = GetpPrivateApplicationDataLocation();
+    if (!dir || dir->empty()) {
+        wxLogMessage("logshare: keep=none: no private data dir");
+        return;
+    }
+    m_paths = logshare::LocateLogs(dir->ToUTF8().data());
+    m_keeper = std::make_unique<logshare::LogKeeper>(m_paths, LogLine);
+    if (m_keeper->Start() == logshare::KeepMode::Mirror && !m_keeper->stopped()) {
+        m_mirror_timer = std::make_unique<MirrorTimer>(m_keeper.get());
+        m_mirror_timer->Start(1000);
+    }
+}
+
+void logshare_pi::StopKeeper() {
+    if (m_mirror_timer) {
+        m_mirror_timer->Stop();
+        m_mirror_timer.reset();
+    }
+    if (m_keeper) {
+        m_keeper->Stop();
+        m_keeper.reset();
+    }
+}
+
 bool logshare_pi::DeInit() {
+    StopKeeper();
     if (m_tool_id >= 0) {
         RemovePlugInTool(m_tool_id);
         m_tool_id = -1;

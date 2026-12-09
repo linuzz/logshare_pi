@@ -1,14 +1,19 @@
 #pragma once
 
+#include "log_keeper.h"
 #include "ocpn_headers.h"
+
+#include <memory>
 
 #include <wx/bitmap.h>
 #include <wx/string.h>
 
+class wxTimer;
+
 class logshare_pi : public opencpn_plugin_118 {
 public:
     explicit logshare_pi(void* plugin_manager);
-    ~logshare_pi() override = default;
+    ~logshare_pi() override;
 
     int Init() override;
     bool DeInit() override;
@@ -31,6 +36,11 @@ public:
 
 private:
     int InstallToolbarTool();
+    void StartKeeper();
+    void StopKeeper();
 
     int m_tool_id = -1;
+    logshare::LogPaths m_paths;
+    std::unique_ptr<logshare::LogKeeper> m_keeper;
+    std::unique_ptr<wxTimer> m_mirror_timer;
 };
