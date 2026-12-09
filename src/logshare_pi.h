@@ -2,6 +2,7 @@
 
 #include "log_keeper.h"
 #include "ocpn_headers.h"
+#include "share_choice.h"
 
 #include <memory>
 #include <string>
@@ -39,13 +40,18 @@ private:
     int InstallToolbarTool();
     void StartKeeper();
     void StopKeeper();
+    void LoadConfig();
+    void SaveConfig();
 #ifdef __OCPN__ANDROID__
     // Snapshot `source` (only lines holding `needle`, or all) and share it.
     void ShareLog(const std::string& source, const std::string& needle, const wxString& what);
+    void ShareChosen();
+    wxString PreviousLabel() const;
 #endif
 
     int m_tool_id = -1;
     logshare::LogPaths m_paths;
     std::unique_ptr<logshare::LogKeeper> m_keeper;
     std::unique_ptr<wxTimer> m_mirror_timer;
+    logshare::Choice m_choice = logshare::Choice::Whole;
 };

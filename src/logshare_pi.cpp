@@ -2,6 +2,7 @@
 
 #ifdef __OCPN__ANDROID__
 #include "android_share.h"
+#include "chooser_dialog.h"
 #include "log_filter.h"
 
 #include <fstream>
@@ -11,6 +12,8 @@
 #include "open_folder.h"
 #endif
 
+#include <wx/datetime.h>
+#include <wx/fileconf.h>
 #include <wx/filename.h>
 #include <wx/intl.h>
 #include <wx/log.h>
@@ -65,6 +68,7 @@ logshare_pi::logshare_pi(void* plugin_manager) : opencpn_plugin_118(plugin_manag
 logshare_pi::~logshare_pi() { StopKeeper(); }
 
 int logshare_pi::Init() {
+    LoadConfig();
     StartKeeper();
     m_tool_id = InstallToolbarTool();
     return INSTALLS_TOOLBAR_TOOL | WANTS_CONFIG;
@@ -96,6 +100,27 @@ void logshare_pi::StopKeeper() {
         m_keeper->Stop();
         m_keeper.reset();
     }
+}
+
+void logshare_pi::LoadConfig() {
+    wxFileConfig* config = GetOCPNConfigObject();
+    if (!config) {
+        return;
+    }
+    config->SetPath("/PlugIns/logshare_pi");
+    wxString key;
+    config->Read("LastChoice", &key, wxString::FromUTF8(logshare::ChoiceKey(logshare::Choice::Whole)));
+    m_choice = logshare::ChoiceFromKey(key.ToStdString());
+}
+
+void logshare_pi::SaveConfig() {
+    wxFileConfig* config = GetOCPNConfigObject();
+    if (!config) {
+        return;
+    }
+    config->SetPath("/PlugIns/logshare_pi");
+    config->Write("LastChoice", wxString::FromUTF8(logshare::ChoiceKey(m_choice)));
+    config->Flush();
 }
 
 bool logshare_pi::DeInit() {
@@ -146,7 +171,7 @@ int logshare_pi::GetToolbarToolCount() { return 1; }
 
 void logshare_pi::OnToolbarToolCallback(int) {
 #ifdef __OCPN__ANDROID__
-    ShareLog(m_paths.live, std::string(), _("whole log"));
+    ShareChosen();
 #else
     // The live log's folder; it also holds logshare/ with the kept runs.
     OpenLogFolder(GetOCPNCanvasWindow(), wxString::FromUTF8(m_paths.dir.c_str()));
@@ -211,5 +236,29 @@ void logshare_pi::ShareLog(const std::string& source, const std::string& needle,
     wxLogMessage("logshare: share %s failed: %s", what, wxString::FromUTF8(outcome.error.c_str()));
     OCPNMessageBox_PlugIn(parent, _("The share sheet could not open:") + "\n" + wxString::FromUTF8(outcome.error.c_str()),
                           _("LogShare"), wxOK);
+}
+wxString logshare_pi::PreviousLabel() const {
+    if (!m_keeper || !m_keeper->HasPrevious()) {
+        return wxString();
+    }
+    const wxDateTime when = wxFileName(wxString::FromUTF8(m_paths.previous.c_str())).GetModificationTime();
+    const wxString date = when.IsValid() ? when.Format("%Y-%m-%d %H:%M") : wxString("?");
+    return wxString::Format(_("Previous run - %s"), date);
+}
+
+void logshare_pi::ShareChosen() {
+    logshare::Choice picked = m_choice;
+    if (!ShowShareChooser(GetOCPNCanvasWindow(), m_choice, PreviousLabel(), &picked)) {
+        wxLogMessage("logshare: chooser closed without a pick");
+        return;
+    }
+    m_choice = picked;
+    SaveConfig();
+    const wxString what = wxString::FromUTF8(logshare::ChoiceKey(picked));
+    if (picked == logshare::Choice::Previous) {
+        ShareLog(m_paths.previous, std::string(), what);
+    } else {
+        ShareLog(m_paths.live, logshare::ChoiceNeedle(picked), what);
+    }
 }
 #endif

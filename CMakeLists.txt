@@ -36,7 +36,8 @@ find_package(Python3 COMPONENTS Interpreter REQUIRED)
 add_library(logshare_core STATIC
             src/core/log_locator.cpp
             src/core/log_keeper.cpp
-            src/core/log_filter.cpp)
+            src/core/log_filter.cpp
+            src/core/share_choice.cpp)
 target_include_directories(logshare_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/core")
 if(MSVC)
   target_compile_options(logshare_core PRIVATE /utf-8 /W4 /EHsc)
@@ -47,7 +48,7 @@ set(LOGSHARE_CORE_LIB logshare_core)
 
 if(LOGSHARE_BUILD_TESTS)
   enable_testing()
-  foreach(_test log_locator log_keeper log_filter)
+  foreach(_test log_locator log_keeper log_filter share_choice)
     add_executable(test_${_test} tests/test_${_test}.cpp)
     target_include_directories(test_${_test} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
     target_link_libraries(test_${_test} PRIVATE logshare_core)
@@ -116,8 +117,8 @@ if(LOGSHARE_BUILD_PLUGIN)
     list(APPEND LOGSHARE_PLUGIN_SOURCES src/logshare_pi.rc)
   endif()
   if(ANDROID)
-    # Share sheet through JNI (Qt5AndroidExtras).
-    list(APPEND LOGSHARE_PLUGIN_SOURCES src/android_share.cpp)
+    # Share sheet through JNI (Qt5AndroidExtras) and the chooser.
+    list(APPEND LOGSHARE_PLUGIN_SOURCES src/android_share.cpp src/chooser_dialog.cpp)
   else()
     # Desktop fallback: the button opens the log folder.
     list(APPEND LOGSHARE_PLUGIN_SOURCES src/open_folder.cpp)
