@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin version="1">
+  <name>LogShare</name>
+  <version>@LOGSHARE_PKG_VERSION@</version>
+  <release>1</release>
+  <summary>Share opencpn.log through the Android share sheet</summary>
+  <api-version>1.18</api-version>
+  <open-source>yes</open-source>
+  <author>LogShare</author>
+  <source>logshare_pi</source>
+  <info-url>https://github.com/linuzz/logshare_pi</info-url>
+  <description>One toolbar button sends opencpn.log through the Android share sheet: the whole log, only the lines of one plugin, or the previous run, kept even after a crash. On Windows and Linux the button opens the folder that holds the log. No network code: the log goes only where you pick.</description>
+  <target>@LOGSHARE_TARGET@</target>
+  <target-version>@LOGSHARE_TARGET_VERSION@</target-version>
+  <target-arch>@LOGSHARE_TARGET_ARCH@</target-arch>
+  <tarball-url>@LOGSHARE_TARBALL_URL@</tarball-url>
+</plugin>
