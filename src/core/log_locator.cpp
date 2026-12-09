@@ -6,17 +6,17 @@ std::string JoinPath(const std::string& dir, const std::string& name) {
     if (dir.empty()) {
         return name;
     }
-    const bool backslash = dir.find('\') != std::string::npos && dir.find('/') == std::string::npos;
-    const char separator = backslash ? '\' : '/';
+    const bool backslash = dir.find('\\') != std::string::npos && dir.find('/') == std::string::npos;
+    const char separator = backslash ? '\\' : '/';
     std::string joined = dir;
-    while (joined.size() > 1 && (joined.back() == '/' || joined.back() == '\')) {
+    while (joined.size() > 1 && (joined.back() == '/' || joined.back() == '\\')) {
         joined.pop_back();
     }
-    if (joined.back() != '/' && joined.back() != '\') {
+    if (joined.back() != '/' && joined.back() != '\\') {
         joined += separator;
     }
     std::size_t start = 0;
-    while (start < name.size() && (name[start] == '/' || name[start] == '\')) {
+    while (start < name.size() && (name[start] == '/' || name[start] == '\\')) {
         ++start;
     }
     return joined + name.substr(start);

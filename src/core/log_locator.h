@@ -18,7 +18,7 @@ struct LogPaths {
 };
 
 // Joins a directory and a name with one separator. Keeps the directory's
-// own separator style ('\' on Windows) and never doubles it.
+// own separator style ('\\' on Windows) and never doubles it.
 std::string JoinPath(const std::string& dir, const std::string& name);
 
 LogPaths LocateLogs(const std::string& private_dir);
