@@ -6,8 +6,8 @@
 // Qt and wx headers stay in separate translation units.
 //
 // Route 1: copy the snapshot into Downloads via MediaStore
-// (Download/logshare/<file_name>, replaced on each share; API 29+, no
-// storage permission) and send its content:// URI with ACTION_SEND and
+// (Download/logshare/<file_name>; the plugin's earlier copies there are
+// deleted first; API 29+, no storage permission) and send its content:// URI with ACTION_SEND and
 // FLAG_GRANT_READ_URI_PERMISSION. OpenCPN's manifest has no FileProvider.
 // Route 2, if route 1 fails: ACTION_SEND with the tail of the log as
 // EXTRA_TEXT (the caller caps it, 100 KB).

@@ -48,17 +48,15 @@ QAndroidJniObject WriteToDownloads(const std::string& bytes, const std::string& 
         return QAndroidJniObject();
     }
 
-    // Replace our earlier copy. After a reinstall the old row is no longer
-    // ours and the delete fails; MediaStore then names the new one "(1)".
+    // Remove our earlier copies in Download/logshare/, so only the newest
+    // share stays. MediaStore deletes only rows this app owns; copies made
+    // before a reinstall are no longer ours and stay.
     jclass string_class = env->FindClass("java/lang/String");
-    jobjectArray args = env->NewObjectArray(2, string_class, nullptr);
-    QAndroidJniObject display_name = JString(name);
+    jobjectArray args = env->NewObjectArray(1, string_class, nullptr);
     QAndroidJniObject relative_path = JString(kRelativePath);
-    env->SetObjectArrayElement(args, 0, display_name.object<jstring>());
-    env->SetObjectArrayElement(args, 1, relative_path.object<jstring>());
+    env->SetObjectArrayElement(args, 0, relative_path.object<jstring>());
     resolver.callMethod<jint>("delete", "(Landroid/net/Uri;Ljava/lang/String;[Ljava/lang/String;)I",
-                              collection.object(), JString("_display_name=? AND relative_path=?").object<jstring>(),
-                              args);
+                              collection.object(), JString("relative_path=?").object<jstring>(), args);
     Threw(env);
     env->DeleteLocalRef(args);
     env->DeleteLocalRef(string_class);

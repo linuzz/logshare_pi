@@ -63,6 +63,24 @@ int ChoiceIndex(Choice choice) {
     return 0;
 }
 
+std::string ShareFileName(Choice choice, const std::string& stamp) {
+    const char* tag = "whole";
+    switch (choice) {
+        case Choice::Lop:
+            tag = "lop-touch";
+            break;
+        case Choice::NavTools:
+            tag = "navtools-touch";
+            break;
+        case Choice::Previous:
+            tag = "previous";
+            break;
+        case Choice::Whole:
+            break;
+    }
+    return std::string("opencpn-log_") + tag + "_" + stamp + ".txt";
+}
+
 int TouchRowPixels(double pixels_per_mm) {
     if (!(pixels_per_mm > 0)) {
         pixels_per_mm = 160.0 / 25.4;  // Android's baseline density

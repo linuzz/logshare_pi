@@ -44,7 +44,8 @@ private:
     void SaveConfig();
 #ifdef __OCPN__ANDROID__
     // Snapshot `source` (only lines holding `needle`, or all) and share it.
-    void ShareLog(const std::string& source, const std::string& needle, const wxString& what);
+    void ShareLog(const std::string& source, const std::string& needle, const wxString& what,
+                  const std::string& file_name);
     void ShareChosen();
     wxString PreviousLabel() const;
 #endif

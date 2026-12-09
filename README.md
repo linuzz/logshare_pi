@@ -19,8 +19,10 @@ One tap on an option opens the share sheet; pick the app. That is three taps
 from the chart. The last option you used is highlighted next time. **Cancel**
 at the bottom closes the chooser without sharing.
 
-The plugin writes the shared copy to `Download/logshare/opencpn-log.txt` and
-replaces it on each share. If that copy cannot be made, the share sheet gets
+The plugin writes the shared copy to `Download/logshare/`, named by choice and
+time, e.g. `opencpn-log_lop-touch_2026-12-09_134512.txt` (a previous run gets
+the time its log was last written). Each share deletes the plugin's earlier
+copies there. If that copy cannot be made, the share sheet gets
 the end of the log as text instead (at most 100 KB, first line
 "truncated, N lines omitted").
 

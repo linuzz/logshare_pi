@@ -202,7 +202,8 @@ namespace {
 constexpr std::size_t kTextFallbackBytes = 100 * 1024;
 }  // namespace
 
-void logshare_pi::ShareLog(const std::string& source, const std::string& needle, const wxString& what) {
+void logshare_pi::ShareLog(const std::string& source, const std::string& needle, const wxString& what,
+                           const std::string& file_name) {
     wxWindow* parent = GetOCPNCanvasWindow();
     if (m_paths.keep_dir.empty()) {
         OCPNMessageBox_PlugIn(parent, _("log not found: no private data dir"), _("LogShare"), wxOK);
@@ -225,9 +226,9 @@ void logshare_pi::ShareLog(const std::string& source, const std::string& needle,
     const std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     const logshare::Tail tail = logshare::TailText(bytes, kTextFallbackBytes);
     const std::string subject = std::string("OpenCPN log - ") + what.ToUTF8().data();
-    const ShareOutcome outcome = ShareLogAndroid(bytes, "opencpn-log.txt", subject, tail.text);
+    const ShareOutcome outcome = ShareLogAndroid(bytes, file_name, subject, tail.text);
     if (outcome.ok) {
-        wxLogMessage("logshare: share %s: %llu lines, %llu bytes, route=%s%s%s", what,
+        wxLogMessage("logshare: share %s: %s, %llu lines, %llu bytes, route=%s%s%s", what, file_name.c_str(),
                      static_cast<unsigned long long>(copy.lines_kept), static_cast<unsigned long long>(copy.bytes),
                      outcome.route.c_str(), outcome.error.empty() ? "" : " after: ",
                      wxString::FromUTF8(outcome.error.c_str()));
@@ -255,10 +256,19 @@ void logshare_pi::ShareChosen() {
     m_choice = picked;
     SaveConfig();
     const wxString what = wxString::FromUTF8(logshare::ChoiceKey(picked));
+    // Name by choice and time: now, or when the previous run's log last changed.
+    wxDateTime when = wxDateTime::Now();
     if (picked == logshare::Choice::Previous) {
-        ShareLog(m_paths.previous, std::string(), what);
+        const wxDateTime kept = wxFileName(wxString::FromUTF8(m_paths.previous.c_str())).GetModificationTime();
+        if (kept.IsValid()) {
+            when = kept;
+        }
+    }
+    const std::string name = logshare::ShareFileName(picked, when.Format("%Y-%m-%d_%H%M%S").ToStdString());
+    if (picked == logshare::Choice::Previous) {
+        ShareLog(m_paths.previous, std::string(), what, name);
     } else {
-        ShareLog(m_paths.live, logshare::ChoiceNeedle(picked), what);
+        ShareLog(m_paths.live, logshare::ChoiceNeedle(picked), what, name);
     }
 }
 #endif

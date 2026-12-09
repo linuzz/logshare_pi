@@ -13,8 +13,9 @@ All notable changes to this project are documented here. The format follows
 - Android: a chooser (whole log, "lop touch:" lines, "navtools touch" lines,
   previous run) opens the share sheet with that log. The last choice is saved;
   Cancel closes it without sharing.
-- Android: the shared copy goes to `Download/logshare/opencpn-log.txt` through
-  MediaStore; if that fails, the log's last 100 KB go as text.
+- Android: the shared copy goes to `Download/logshare/` through MediaStore,
+  named by choice and time (`opencpn-log_<choice>_<YYYY-MM-DD_HHMMSS>.txt`),
+  replacing the earlier copies; if that fails, the log's last 100 KB go as text.
 - The previous run's log is kept by the plugin, whatever its size and after a
   crash (`logshare/previous.log`).
 - Windows and Linux: the button opens the folder that holds the log.
