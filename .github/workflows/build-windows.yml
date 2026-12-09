@@ -438,7 +438,12 @@ jobs:
           open_prs="$(grep -vxF "${CLOSED_PR:-none}" <<<"${numbers}" | paste -sd, - || true)"
           echo "Open PRs: ${open_prs:-none}"
           mkdir -p tarballs/latest
-          gh release download latest --repo "${repo}" --pattern 'logshare_pi-*.tar.gz' --dir tarballs/latest
+          # A new repo has no `latest` release until main's first build.
+          if gh release view latest --repo "${repo}" >/dev/null 2>&1; then
+            gh release download latest --repo "${repo}" --pattern 'logshare_pi-*.tar.gz' --dir tarballs/latest
+          else
+            echo "Release latest does not exist yet; the catalog holds PR builds only."
+          fi
           for tag in $(gh release list --repo "${repo}" --limit 500 --json tagName --jq '.[].tagName | select(test("^pr-[0-9]+$"))'); do
             if grep -qxF "${tag#pr-}" <<<"${open_prs//,/$'\n'}"; then
               mkdir -p "tarballs/${tag}"
