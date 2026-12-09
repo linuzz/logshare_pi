@@ -61,6 +61,7 @@ if(LOGSHARE_BUILD_TESTS)
   add_test(NAME icon COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_icon.py")
   add_test(NAME no_network COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_no_network.py")
   add_test(NAME make_catalog COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_make_catalog.py")
+  add_test(NAME open_folder COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_open_folder.py")
   add_test(NAME metadata COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_metadata.py")
 endif()
 
@@ -112,6 +113,10 @@ if(LOGSHARE_BUILD_PLUGIN)
       src/logshare_pi.cpp)
   if(WIN32)
     list(APPEND LOGSHARE_PLUGIN_SOURCES src/logshare_pi.rc)
+  endif()
+  if(NOT ANDROID)
+    # Desktop fallback: the button opens the log folder.
+    list(APPEND LOGSHARE_PLUGIN_SOURCES src/open_folder.cpp)
   endif()
 
   add_library(logshare_pi SHARED ${LOGSHARE_PLUGIN_SOURCES})

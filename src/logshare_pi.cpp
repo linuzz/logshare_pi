@@ -1,5 +1,9 @@
 #include "logshare_pi.h"
 
+#ifndef __OCPN__ANDROID__
+#include "open_folder.h"
+#endif
+
 #include <wx/filename.h>
 #include <wx/intl.h>
 #include <wx/log.h>
@@ -133,7 +137,14 @@ wxString logshare_pi::GetLongDescription() {
 
 int logshare_pi::GetToolbarToolCount() { return 1; }
 
-void logshare_pi::OnToolbarToolCallback(int) {}
+void logshare_pi::OnToolbarToolCallback(int) {
+#ifdef __OCPN__ANDROID__
+    wxLogMessage("logshare: share is not wired yet");
+#else
+    // The live log's folder; it also holds logshare/ with the kept runs.
+    OpenLogFolder(GetOCPNCanvasWindow(), wxString::FromUTF8(m_paths.dir.c_str()));
+#endif
+}
 
 int logshare_pi::InstallToolbarTool() {
     const wxString tip = _("Share log");
