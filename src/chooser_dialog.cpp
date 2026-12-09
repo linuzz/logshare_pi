@@ -8,6 +8,7 @@
 #include <wx/font.h>
 #include <wx/gdicmn.h>
 #include <wx/intl.h>
+#include <wx/log.h>
 #include <wx/scrolwin.h>
 #include <wx/settings.h>
 #include <wx/sizer.h>
@@ -69,7 +70,15 @@ public:
                 button->SetForegroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHTTEXT));
                 button->SetDefault();
             }
-            button->Bind(wxEVT_BUTTON, [this, index](wxCommandEvent&) { EndModal(kFirstId + index); });
+            // wxQt on Android drops the EndModal code, so the pick is kept here.
+            // One tap can arrive as a burst of clicks: only the first counts.
+            button->Bind(wxEVT_BUTTON, [this, index](wxCommandEvent&) {
+                if (m_pick >= 0) {
+                    return;
+                }
+                m_pick = index;
+                EndModal(wxID_OK);
+            });
             rows->Add(button, 0, wxEXPAND | wxBOTTOM, gap);
         }
         scroll->SetSizer(rows);
@@ -83,6 +92,12 @@ public:
         SetSizerAndFit(outer);
         CentreOnParent();
     }
+
+    // Index into logshare::kChoices, or -1 when closed without a pick.
+    int Pick() const { return m_pick; }
+
+private:
+    int m_pick = -1;
 };
 
 }  // namespace
@@ -90,11 +105,12 @@ public:
 bool ShowShareChooser(wxWindow* parent, logshare::Choice saved, const wxString& previous_label,
                       logshare::Choice* picked) {
     ChooserDialog dialog(parent, saved, previous_label);
-    const int result = dialog.ShowModal();
-    const int index = result - kFirstId;
+    dialog.ShowModal();
+    const int index = dialog.Pick();
     if (index < 0 || index >= static_cast<int>(logshare::kChoices.size())) {
         return false;
     }
     *picked = logshare::kChoices[static_cast<std::size_t>(index)];
+    wxLogMessage("logshare: pick %s", logshare::ChoiceKey(*picked));
     return true;
 }
