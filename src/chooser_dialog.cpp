@@ -84,11 +84,22 @@ public:
         scroll->SetSizer(rows);
         scroll->FitInside();
 
+        // Taps outside a modal dialog do nothing on Android, so Cancel closes
+        // it without a pick. It sits below the scroll area, always in view.
+        auto* cancel = new wxButton(this, wxID_CANCEL, _("Cancel"), wxDefaultPosition, wxSize(-1, row));
+        cancel->SetMinSize(wxSize(-1, row));
+        cancel->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+            if (m_pick < 0) {
+                EndModal(wxID_CANCEL);
+            }
+        });
+
         const int content = static_cast<int>(logshare::kChoices.size()) * (row + gap);
-        const int height = std::min(content, static_cast<int>(display.GetHeight() * 0.7));
+        const int height = std::min(content, static_cast<int>(display.GetHeight() * 0.7) - row - gap);
         scroll->SetMinSize(wxSize(width, height));
         auto* outer = new wxBoxSizer(wxVERTICAL);
-        outer->Add(scroll, 1, wxEXPAND | wxALL, gap);
+        outer->Add(scroll, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, gap);
+        outer->Add(cancel, 0, wxEXPAND | wxALL, gap);
         SetSizerAndFit(outer);
         CentreOnParent();
     }

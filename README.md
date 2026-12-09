@@ -16,7 +16,8 @@ chooser opens:
   "none kept".
 
 One tap on an option opens the share sheet; pick the app. That is three taps
-from the chart. The last option you used is highlighted next time.
+from the chart. The last option you used is highlighted next time. **Cancel**
+at the bottom closes the chooser without sharing.
 
 The plugin writes the shared copy to `Download/logshare/opencpn-log.txt` and
 replaces it on each share. If that copy cannot be made, the share sheet gets
