@@ -87,13 +87,11 @@ jobs:
           -DLOGSHARE_FILE_SUFFIX="${{ env.LOGSHARE_FILE_SUFFIX }}"
           -DLOGSHARE_TARBALL_BASE_URL="${{ env.LOGSHARE_TARBALL_BASE_URL }}"
 
-      - name: Python tests
+      - name: Core tests and Python tests
         shell: cmd
         run: |
-          python tests\test_metadata.py
-          python tests\test_icon.py
-          python tests\test_make_catalog.py
-          python tests\test_no_network.py
+          cmake --build build --config Release
+          ctest --test-dir build -C Release --output-on-failure
 
       - name: Plugin and tarball
         shell: cmd
