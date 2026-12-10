@@ -17,7 +17,7 @@ endif()
 option(LOGSHARE_BUILD_TESTS "Build the core tests" ON)
 option(LOGSHARE_BUILD_PLUGIN "Build the OpenCPN plugin logshare_pi" ON)
 
-# Own plugin catalog: CI gives each build a unique tarball name (OpenCPN
+# Shared plugin catalog: CI gives each build a unique tarball name (OpenCPN
 # caches tarballs by name) and points tarball-url at the right release
 # (latest or pr-<N>). Empty values keep the plain names and the latest URL.
 set(LOGSHARE_VERSION_SUFFIX "" CACHE STRING "Suffix of the metadata <version> (e.g. +pr2.5 in a PR build)")
@@ -62,7 +62,6 @@ if(LOGSHARE_BUILD_TESTS)
   endforeach()
   add_test(NAME icon COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_icon.py")
   add_test(NAME no_network COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_no_network.py")
-  add_test(NAME make_catalog COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_make_catalog.py")
   add_test(NAME open_folder COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_open_folder.py")
   add_test(NAME jni_signatures COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_jni_signatures.py")
   add_test(NAME metadata COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_metadata.py")

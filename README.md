@@ -31,11 +31,18 @@ The `logshare/` folder next to it holds `current.log` and `previous.log`.
 
 ## Install
 
-In OpenCPN: **Options → Plugins → Update catalog → Advanced → Custom**, with
+LogShare is in the shared catalog
+[opencpn-plugin-catalog](https://github.com/linuzz/opencpn-plugin-catalog),
+with the other plugins of linuzz. In OpenCPN: **Options → Plugins →
+Settings...**, choose **custom** under **Select plugin catalog**, paste
 
-    https://github.com/linuzz/logshare_pi/releases/download/catalog/ocpn-plugins.xml
+    https://github.com/linuzz/opencpn-plugin-catalog/releases/download/catalog/ocpn-plugins.xml
 
-then install **LogShare** and enable it. Tarballs for each target are also on
+tap **Done** and **Update Plugin Catalog: custom**, then install **LogShare**
+and enable it. On Windows, **Settings...** needs `CatalogExpert=1` under
+`[PlugIns]` in `C:\ProgramData\opencpn\opencpn.ini`. The old URL
+(`.../logshare_pi/releases/download/catalog/...`) is gone: replace it with the
+new one on each device. Tarballs for each target are also on
 the [latest release](https://github.com/linuzz/logshare_pi/releases/tag/latest),
 for **Options → Plugins → Import plugin**.
 
