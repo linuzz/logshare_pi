@@ -10,7 +10,7 @@ on:
     types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
 
-# Own plugin catalog (ocpn-plugins.xml in the `catalog` release). Each
+# Builds go to the shared catalog (linuzz/opencpn-plugin-catalog). Each
 # build gets a unique tarball name (OpenCPN caches tarballs by name):
 # `.b<run>` on main, `.pr<N>.<run>` in a PR, none on a v* tag. A PR build
 # carries version `<X.Y.Z>+pr<N>.<run>` and points tarball-url at the
@@ -377,53 +377,25 @@ jobs:
             fi
           done
 
-  # The catalog is rebuilt from scratch on each run, from the tarballs of
-  # `latest` and of the `pr-<N>` pre-releases of open PRs. The concurrency
-  # group keeps one writer at a time; if GitHub cancels a pending run, the
-  # next one includes everything. Pre-releases of closed PRs are deleted
-  # here. If a build fails, the previous catalog stays.
-  catalog:
-    name: Plugin catalog
-    needs: [release, pr-release]
+  # Deletes the `pr-<N>` pre-releases of PRs that are no longer open (the PR
+  # that just closed included). The shared catalog already ignores those
+  # builds; this only cleans the Releases tab. An API failure fails the job:
+  # an empty list by mistake would delete every pre-release.
+  pr-cleanup:
+    name: Delete pre-releases of closed PRs
     if: >-
-      !cancelled() && !failure() &&
       github.ref_type != 'tag' &&
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     concurrency:
-      group: catalog
+      group: pr-cleanup
       cancel-in-progress: false
     permissions:
       contents: write
       pull-requests: read
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          # A PR closed without merge no longer has refs/pull/<N>/merge.
-          ref: ${{ github.event.action == 'closed' && github.event.repository.default_branch || '' }}
-
-      - name: Delete the closed PR's pre-release
-        if: github.event.action == 'closed'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_PROMPT_DISABLED: "1"
-          GH_NO_UPDATE_NOTIFIER: "1"
-          PR: ${{ github.event.number }}
-        run: |
-          set -euo pipefail
-          err="$(mktemp)"
-          if ! gh release delete "pr-${PR}" --repo "${GITHUB_REPOSITORY}" --cleanup-tag -y 2>"${err}"; then
-            if grep -q "release not found" "${err}"; then
-              echo "pr-${PR} no longer exists."
-            else
-              cat "${err}" >&2
-              exit 1
-            fi
-          fi
-
-      - name: Build the catalog
+      - name: Delete pre-releases of closed PRs
         env:
           GH_TOKEN: ${{ github.token }}
           GH_PROMPT_DISABLED: "1"
@@ -432,43 +404,43 @@ jobs:
         run: |
           set -euo pipefail
           repo="${GITHUB_REPOSITORY}"
-          # An API failure fails the job: an empty list by mistake would
-          # delete every pre-release.
           numbers="$(gh pr list --repo "${repo}" --state open --limit 500 --json number --jq '.[].number')"
-          open_prs="$(grep -vxF "${CLOSED_PR:-none}" <<<"${numbers}" | paste -sd, - || true)"
-          echo "Open PRs: ${open_prs:-none}"
-          mkdir -p tarballs/latest
-          # A new repo has no `latest` release until main's first build.
-          if gh release view latest --repo "${repo}" >/dev/null 2>&1; then
-            gh release download latest --repo "${repo}" --pattern 'logshare_pi-*.tar.gz' --dir tarballs/latest
-          else
-            echo "Release latest does not exist yet; the catalog holds PR builds only."
-          fi
-          for tag in $(gh release list --repo "${repo}" --limit 500 --json tagName --jq '.[].tagName | select(test("^pr-[0-9]+$"))'); do
-            if grep -qxF "${tag#pr-}" <<<"${open_prs//,/$'\n'}"; then
-              mkdir -p "tarballs/${tag}"
-              gh release download "${tag}" --repo "${repo}" --pattern 'logshare_pi-*.tar.gz' --dir "tarballs/${tag}"
-            else
+          open_prs="$(grep -vxF "${CLOSED_PR:-none}" <<<"${numbers}" || true)"
+          echo "Open PRs: $(paste -sd, - <<<"${open_prs}")"
+          tags="$(gh release list --repo "${repo}" --limit 500 --json tagName --jq '.[].tagName | select(test("^pr-[0-9]+$"))')"
+          for tag in ${tags}; do
+            if ! grep -qxF "${tag#pr-}" <<<"${open_prs}"; then
               echo "Deleting ${tag}: the PR is not open."
               gh release delete "${tag}" --repo "${repo}" --cleanup-tag -y
             fi
           done
-          mapfile -t files < <(find tarballs -type f -name 'logshare_pi-*.tar.gz' | sort)
-          python3 ci/make_catalog.py --output ocpn-plugins.xml --open-prs "${open_prs}" "${files[@]}"
-          python3 -c "import xml.etree.ElementTree as ET; ET.parse('ocpn-plugins.xml')"
 
-      - name: Publish the catalog
+  # Tells the shared catalog (linuzz/opencpn-plugin-catalog) to rebuild
+  # ocpn-plugins.xml from `latest` and the open `pr-<N>` of each plugin.
+  # Without the secret, or if the call fails, the job only warns: the
+  # catalog's daily run picks up the new build.
+  notify-catalog:
+    name: Notify the shared catalog
+    needs: [release, pr-release, pr-cleanup]
+    if: >-
+      !cancelled() && !failure() && github.ref_type != 'tag' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - name: Notify the catalog
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.CATALOG_DISPATCH_TOKEN }}
           GH_PROMPT_DISABLED: "1"
           GH_NO_UPDATE_NOTIFIER: "1"
         run: |
-          set -euo pipefail
-          repo="${GITHUB_REPOSITORY}"
-          if ! gh release view catalog --repo "${repo}" >/dev/null 2>&1; then
-            gh release create catalog --repo "${repo}" --latest=false \
-              --target "${{ github.event.repository.default_branch }}" \
-              --title "OpenCPN plugin catalog" \
-              --notes "ocpn-plugins.xml with the main build and the builds of open PRs. In OpenCPN: Plugins → Update catalog → Advanced → Custom, with https://github.com/${repo}/releases/download/catalog/ocpn-plugins.xml"
+          if [ -z "${GH_TOKEN}" ]; then
+            echo "::warning::CATALOG_DISPATCH_TOKEN missing; the catalog updates on its daily run."
+            exit 0
           fi
-          gh release upload catalog ocpn-plugins.xml --repo "${repo}" --clobber
+          gh api repos/linuzz/opencpn-plugin-catalog/dispatches \
+            -f event_type=plugin-released \
+            -f "client_payload[repository]=${GITHUB_REPOSITORY}" \
+            -f "client_payload[run_url]=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            || echo "::warning::notifying the catalog failed; the catalog updates on its daily run."
